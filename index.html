@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>몇번 · 무궁무진클래스</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg:        '#FFF8F0',
+          bgWarm:    '#FFEFDE',
+          surface:   '#FFFFFF',
+          surface2:  '#FFFBF5',
+          line:      '#F0E4D3',
+          lineSoft:  '#F7EEDE',
+          ink:       '#2D2A26',
+          inkSoft:   '#4A4540',
+          muted:     '#8B7E6E',
+          mutedLt:   '#B5A892',
+          accent:    '#FF8A75',
+          accentLt:  '#FFB59E',
+          accentDk:  '#E5715E',
+          accent2:   '#7ED4B1',
+          accent2Lt: '#C4F0DC',
+          satTone:   '#7B9EBF',
+          sunTone:   '#D67D7D',
+          cellhover: '#FFF1E6',
+          cellsoft:  '#FFE7D2',
+        },
+        borderRadius: { card: '18px', soft: '10px', chip: '999px' },
+        fontFamily: { sans: ['Pretendard','system-ui','-apple-system','sans-serif'] },
+        boxShadow: {
+          card:    '0 1px 0 rgba(45,42,38,.04), 0 10px 30px -12px rgba(45,42,38,.12), 0 4px 8px -2px rgba(45,42,38,.04)',
+          cardHv:  '0 1px 0 rgba(45,42,38,.04), 0 18px 40px -10px rgba(45,42,38,.18), 0 6px 12px -2px rgba(45,42,38,.06)',
+          soft:    '0 1px 2px rgba(45,42,38,.04), 0 4px 12px -4px rgba(45,42,38,.08)',
+          cellHv:  '0 6px 14px -6px rgba(229,113,94,.35), 0 2px 4px rgba(45,42,38,.04)',
+          pop:     '0 4px 14px -4px rgba(229,113,94,.45)',
+          glass:   '0 8px 24px -8px rgba(45,42,38,.12), inset 0 1px 0 rgba(255,255,255,.6)',
+        },
+      }
+    }
+  };
+</script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  html, body, #root { height: 100%; }
+  body {
+    color: #2D2A26;
+    font-family: Pretendard, system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,181,158,.25), transparent 60%),
+      radial-gradient(900px 500px at -10% 100%, rgba(126,212,177,.18), transparent 55%),
+      linear-gradient(180deg, #FFF8F0 0%, #FFF1DF 100%);
+    background-attachment: fixed;
+  }
+
+  /* ===== Glass header ===== */
+  .glass-header {
+    background: linear-gradient(180deg, rgba(255,248,240,.85) 0%, rgba(255,248,240,.7) 100%);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid rgba(240,228,211,.7);
+  }
+
+  /* ===== Row sizing (한 화면 fit) ===== */
+  .sheet-row { height: var(--row-h, 56px); }
+
+  /* ===== Cell ===== */
+  .cell {
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    position: relative;
+    background: #FFFFFF;
+    transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+    border-right: 1px solid #F7EEDE;
+    border-bottom: 1px solid #F7EEDE;
+    padding: 0;
+  }
+  .cell:hover {
+    background: #FFF6EB;
+    z-index: 1;
+  }
+  .cell-active {
+    background: linear-gradient(180deg, #FFF1E0 0%, #FFE2C8 100%);
+  }
+  .cell-active:hover {
+    background: linear-gradient(180deg, #FFE9D2 0%, #FFD9BA 100%);
+  }
+  .cell-plus {
+    opacity: 0;
+    transform: scale(.85);
+    transition: opacity .15s ease, transform .15s ease;
+    color: #D9C9B0;
+  }
+  .cell:hover .cell-plus { opacity: 1; transform: scale(1); }
+
+  /* ===== Pop animation ===== */
+  @keyframes pop {
+    0% { transform: scale(.5) rotate(-8deg); opacity: 0; }
+    60% { transform: scale(1.15) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .pop { animation: pop .25s cubic-bezier(.34, 1.56, .64, 1); }
+
+  /* ===== Modal anims ===== */
+  @keyframes toastIn {
+    from { transform: translate(-50%, 24px); opacity: 0; }
+    to   { transform: translate(-50%, 0); opacity: 1; }
+  }
+  .toast-in { animation: toastIn .25s cubic-bezier(.34, 1.56, .64, 1); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes scaleIn {
+    from { transform: scale(.94) translateY(8px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .fade-in { animation: fadeIn .18s ease-out; }
+  .scale-in { animation: scaleIn .22s cubic-bezier(.34, 1.4, .64, 1); }
+
+  /* ===== Sticky column drop shadow ===== */
+  .name-col {
+    box-shadow: 4px 0 12px -8px rgba(45,42,38,.12);
+  }
+  .date-row-shadow {
+    box-shadow: 0 6px 14px -8px rgba(45,42,38,.12);
+  }
+
+  /* ===== Topic chip pulse ===== */
+  @keyframes softPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,138,117,0); }
+    50% { box-shadow: 0 0 0 6px rgba(255,138,117,.08); }
+  }
+  .icon-chip {
+    background: linear-gradient(135deg, #FF8A75 0%, #FFB59E 100%);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px -4px rgba(229,113,94,.5), inset 0 1px 0 rgba(255,255,255,.4);
+    animation: softPulse 3s ease-in-out infinite;
+  }
+
+  /* ===== Buttons ===== */
+  .btn-primary {
+    background: linear-gradient(180deg, #FF8A75 0%, #E5715E 100%);
+    color: white;
+    box-shadow: 0 4px 12px -4px rgba(229,113,94,.5), inset 0 1px 0 rgba(255,255,255,.3);
+    transition: transform .12s, box-shadow .15s, filter .15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -6px rgba(229,113,94,.55), inset 0 1px 0 rgba(255,255,255,.35); filter: brightness(1.03); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: .45; pointer-events: none; }
+
+  .btn-ghost {
+    background: transparent; color: #8B7E6E;
+    transition: background .15s, color .15s, transform .12s;
+  }
+  .btn-ghost:hover { background: rgba(255,241,230,.7); color: #2D2A26; }
+  .btn-ghost:active { transform: scale(.97); }
+
+  .btn-soft {
+    background: rgba(255,241,230,.8); color: #2D2A26;
+    transition: background .15s, transform .12s;
+  }
+  .btn-soft:hover { background: #FFE7D2; }
+  .btn-soft:active { transform: scale(.97); }
+
+  .btn-danger {
+    color: #DC4A4A; background: transparent;
+    transition: background .15s;
+  }
+  .btn-danger:hover { background: #FEE9E9; }
+
+  /* ===== Inputs ===== */
+  .input {
+    background: #FFFFFF;
+    border: 1px solid #F0E4D3;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input:focus {
+    outline: none;
+    border-color: #FF8A75;
+    box-shadow: 0 0 0 3px rgba(255,138,117,.15);
+  }
+
+  /* ===== Date header ===== */
+  .date-head {
+    background: linear-gradient(180deg, rgba(255,248,240,.95) 0%, rgba(255,243,228,.92) 100%);
+    backdrop-filter: blur(6px);
+  }
+  .date-head-sat { color: #5A86B0; }
+  .date-head-sun { color: #C5686A; }
+
+  /* ===== Scrollbar ===== */
+  .scroll-area::-webkit-scrollbar { height: 12px; width: 12px; }
+  .scroll-area::-webkit-scrollbar-thumb {
+    background: #EBDDC4;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  .scroll-area::-webkit-scrollbar-thumb:hover { background: #DCC9A6; background-clip: padding-box; }
+  .scroll-area::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== Misc ===== */
+  .ring-focus { box-shadow: 0 0 0 3px rgba(255,138,117,.18); }
+  .checker {
+    background-image:
+      linear-gradient(135deg, rgba(255,138,117,.04) 25%, transparent 25%),
+      linear-gradient(225deg, rgba(255,138,117,.04) 25%, transparent 25%);
+    background-size: 12px 12px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+// =====================================================================
+//  유틸
+// =====================================================================
+const STORAGE_KEY = 'count-app-state-v1';
+const WEEKDAY = ['일','월','화','수','목','금','토'];
+
+const uid = () =>
+  (crypto.randomUUID ? crypto.randomUUID() : 'id_' + Math.random().toString(36).slice(2, 12));
+
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const parseISODate = (iso) => {
+  const [y,m,d] = iso.split('-').map(Number);
+  return new Date(y, m-1, d);
+};
+const fmtDateLabel = (iso) => {
+  const dt = parseISODate(iso);
+  const [, m, d] = iso.split('-').map(Number);
+  return { mm: String(m).padStart(2,'0'), dd: String(d).padStart(2,'0'), wd: WEEKDAY[dt.getDay()], dow: dt.getDay() };
+};
+const fmtDateLine = (iso) => {
+  const { mm, dd, wd } = fmtDateLabel(iso);
+  return `${mm}/${dd} (${wd})`;
+};
+
+const SEED_STUDENTS = [
+  '고은세','공서윤','김다현','김서연','김성후','김지율','김하랑','남윤석',
+  '문시원','문연호','문하린','박승우','박태산','송서하','장서호','정다온',
+  '정태원','주형주','최수호','최지아','한도민'
+];
+
+const ICONS = ['●','⭐','❤️','✓','🔥','👍','🌟','🍀','🎯','😊','🍎','🐻'];
+
+const makeSeedState = () => {
+  const topicId = uid();
+  return {
+    version: 1,
+    activeTopicId: topicId,
+    topics: [{
+      id: topicId,
+      name: '잘못해서 나온 횟수',
+      icon: '●',
+      students: SEED_STUDENTS.map(n => ({ id: uid(), name: n })),
+      dates: [todayISO()],
+      counts: {},
+      createdAt: new Date().toISOString(),
+    }]
+  };
+};
+
+const loadState = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return makeSeedState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.topics)) return makeSeedState();
+    return parsed;
+  } catch {
+    return makeSeedState();
+  }
+};
+
+const readCount = (topic, date, studentId) =>
+  (topic.counts[date] && topic.counts[date][studentId]) || 0;
+
+// =====================================================================
+//  Modal (공통 래퍼)
+// =====================================================================
+function Modal({ title, subtitle, onClose, children, footer, wide }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    const orig = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = orig; };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 fade-in">
+      <div
+        className="absolute inset-0"
+        style={{ background: 'rgba(45,42,38,.35)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
+        onClick={onClose}
+      />
+      <div
+        className={`relative bg-surface rounded-card w-full ${wide ? 'max-w-2xl' : 'max-w-md'} scale-in`}
+        style={{ boxShadow: '0 24px 60px -16px rgba(45,42,38,.35), 0 8px 24px -8px rgba(45,42,38,.12), inset 0 1px 0 rgba(255,255,255,.8)' }}
+      >
+        <div className="flex items-start justify-between px-6 pt-6 pb-4">
+          <div>
+            <h2 className="text-lg font-bold text-ink tracking-tight">{title}</h2>
+            {subtitle && <p className="text-xs text-muted mt-0.5">{subtitle}</p>}
+          </div>
+          <button
+            onClick={onClose}
+            className="text-muted hover:text-ink text-xl leading-none w-9 h-9 rounded-full hover:bg-cellhover transition flex items-center justify-center -mr-2 -mt-1"
+            aria-label="닫기"
+          >×</button>
+        </div>
+        <div className="px-6 pb-6">{children}</div>
+        {footer && <div className="px-6 pb-6 pt-4 flex justify-end gap-2 border-t border-lineSoft">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+//  ConfirmModal
+// =====================================================================
+function ConfirmModal({ title, message, confirmText='삭제', onConfirm, onCancel, danger=true }) {
+  return (
+    <Modal title={title} onClose={onCancel} footer={
+      <>
+        <button className="px-4 py-2.5 rounded-soft text-sm font-medium btn-ghost" onClick={onCancel}>취소</button>
+        <button
+          className={danger
+            ? 'px-4 py-2.5 rounded-soft text-sm font-semibold text-white transition active:scale-[.97]'
+            : 'px-4 py-2.5 rounded-soft text-sm font-semibold btn-primary'}
+          style={danger ? { background: 'linear-gradient(180deg, #EF5959 0%, #DC4A4A 100%)', boxShadow: '0 4px 12px -4px rgba(220,74,74,.5), inset 0 1px 0 rgba(255,255,255,.3)' } : null}
+          onClick={onConfirm}
+        >{confirmText}</button>
+      </>
+    }>
+      <p className="text-sm text-inkSoft leading-relaxed whitespace-pre-line">{message}</p>
+    </Modal>
+  );
+}
+
+// =====================================================================
+//  Toast
+// =====================================================================
+function Toast({ message }) {
+  return (
+    <div className="fixed bottom-24 left-1/2 z-40 toast-in pointer-events-none">
+      <div
+        className="text-sm px-5 py-3 rounded-chip font-medium"
+        style={{
+          background: 'rgba(45,42,38,.92)',
+          color: '#FFF8F0',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          boxShadow: '0 12px 32px -8px rgba(45,42,38,.4), inset 0 1px 0 rgba(255,255,255,.08)',
+        }}
+      >{message}</div>
+    </div>
+  );
+}
+
+// =====================================================================
+//  Cell
+// =====================================================================
+function Cell({ icon, count, onInc, onDec, studentName, dateLabel }) {
+  const lpTimer = useRef(null);
+  const triggered = useRef(false);
+
+  const startLongPress = () => {
+    triggered.current = false;
+    lpTimer.current = setTimeout(() => {
+      triggered.current = true;
+      onDec();
+      if (navigator.vibrate) navigator.vibrate(20);
+    }, 500);
+  };
+  const cancelLongPress = () => {
+    if (lpTimer.current) { clearTimeout(lpTimer.current); lpTimer.current = null; }
+  };
+  const handleClick = (e) => {
+    if (triggered.current) { triggered.current = false; return; }
+    onInc();
+  };
+  const handleContextMenu = (e) => {
+    e.preventDefault();
+    onDec();
+  };
+
+  let display;
+  if (count === 0) {
+    display = <span className="cell-plus text-xl font-light">+</span>;
+  } else if (count <= 5) {
+    display = (
+      <div className="flex items-center justify-center gap-[2px] leading-none px-1 overflow-hidden">
+        {Array.from({ length: count }).map((_, i) => (
+          <span
+            key={i}
+            className={`text-base ${i === count - 1 ? 'pop' : ''}`}
+            style={{ filter: 'drop-shadow(0 1px 2px rgba(229,113,94,.25))' }}
+          >{icon}</span>
+        ))}
+      </div>
+    );
+  } else {
+    display = (
+      <div className="flex items-center justify-center gap-1 leading-none">
+        <span
+          className="text-lg pop"
+          key={count}
+          style={{ filter: 'drop-shadow(0 2px 3px rgba(229,113,94,.35))' }}
+        >{icon}</span>
+        <span className="text-sm font-bold text-accentDk">×{count}</span>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      className={`cell w-full h-full flex items-center justify-center ${count > 0 ? 'cell-active' : ''}`}
+      onClick={handleClick}
+      onContextMenu={handleContextMenu}
+      onMouseDown={startLongPress}
+      onMouseUp={cancelLongPress}
+      onMouseLeave={cancelLongPress}
+      onTouchStart={startLongPress}
+      onTouchEnd={cancelLongPress}
+      onTouchCancel={cancelLongPress}
+      title={count > 0 ? `${studentName} · ${dateLabel} · ${count}회 (우클릭/길게 눌러 -1)` : `${studentName} · ${dateLabel} · 클릭해서 +1`}
+    >
+      {display}
+    </button>
+  );
+}
+
+// =====================================================================
+//  Sheet
+// =====================================================================
+function Sheet({ topic, onInc, onDec, onAddDate, onShowDateSum, onAskRemoveDate, onOpenStudents }) {
+  if (!topic) return null;
+  const { students, dates, icon } = topic;
+
+  // 학생 수 + 화면 높이에 맞게 한 행 높이 동적 계산 → 21명 다 한 화면에 들어옴
+  useEffect(() => {
+    const update = () => {
+      // reserved: 상단 헤더(~68) + 푸터(~36) + 표 외부 패딩(~20) + 표 thead(~58) + 요약바(~32) + 여유(~12)
+      const reserved = 68 + 36 + 20 + 58 + 32 + 12;
+      const avail = Math.max(200, window.innerHeight - reserved);
+      const n = Math.max(1, students.length);
+      const h = Math.max(28, Math.floor(avail / n));
+      document.documentElement.style.setProperty('--row-h', h + 'px');
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [students.length]);
+
+  if (students.length === 0) {
+    return (
+      <div className="flex-1 flex items-center justify-center px-6">
+        <div className="text-center max-w-sm bg-surface/80 rounded-card p-10 shadow-card">
+          <div className="text-6xl mb-4">🧑‍🏫</div>
+          <p className="text-ink font-bold text-lg mb-1.5">학생을 먼저 등록하세요</p>
+          <p className="text-muted text-sm mb-5 leading-relaxed">표가 만들어지려면 학생 명단이 필요해요.</p>
+          <button className="btn-primary px-5 py-2.5 rounded-soft text-sm font-semibold" onClick={onOpenStudents}>학생 관리 열기</button>
+        </div>
+      </div>
+    );
+  }
+
+  // 컬럼 합계 (요약 행에 표시)
+  const colSums = dates.map(d =>
+    Object.values(topic.counts[d] || {}).reduce((a, b) => a + b, 0)
+  );
+
+  return (
+    <div className="flex-1 overflow-hidden px-2 md:px-4 pt-2 pb-3 min-h-0">
+      <div
+        className="h-full bg-surface rounded-card overflow-hidden flex flex-col"
+        style={{
+          boxShadow: '0 1px 0 rgba(45,42,38,.04), 0 14px 36px -14px rgba(45,42,38,.14), 0 4px 10px -2px rgba(45,42,38,.05)',
+          border: '1px solid rgba(240,228,211,.7)',
+        }}
+      >
+        <div className="flex-1 overflow-auto scroll-area">
+          <div className="inline-block min-w-full">
+            <table className="border-collapse" style={{ minWidth: '100%' }}>
+              <thead>
+                <tr>
+                  <th className="sticky left-0 top-0 z-30 date-head name-col w-[120px] min-w-[120px] px-3 py-2 text-left text-[10px] font-semibold text-muted uppercase tracking-wider border-b border-line">
+                    학생 {topic.students.length}명
+                  </th>
+                  {dates.map((d, i) => {
+                    const { mm, dd, wd, dow } = fmtDateLabel(d);
+                    const sum = colSums[i];
+                    const colorCls = dow === 0 ? 'date-head-sun' : dow === 6 ? 'date-head-sat' : 'text-ink';
+                    return (
+                      <th
+                        key={d}
+                        className="sticky top-0 z-20 date-head px-1.5 py-1 text-center border-b border-line min-w-[88px]"
+                      >
+                        <button
+                          className="w-full px-2 py-1 rounded-soft hover:bg-cellhover transition group"
+                          onClick={() => onShowDateSum(d)}
+                          onContextMenu={(e) => { e.preventDefault(); onAskRemoveDate(d); }}
+                          title="클릭: 컬럼 합계 / 우클릭: 컬럼 삭제"
+                        >
+                          <div className={`text-sm font-bold ${colorCls} tracking-tight`}>{mm}/{dd}</div>
+                          <div className={`text-[10px] font-medium ${colorCls} opacity-70`}>({wd})</div>
+                          {sum > 0 && (
+                            <div className="text-[10px] mt-1 inline-block px-1.5 py-0.5 rounded-chip bg-accent/15 text-accentDk font-semibold">
+                              합 {sum}
+                            </div>
+                          )}
+                        </button>
+                      </th>
+                    );
+                  })}
+                  <th className="sticky top-0 z-20 date-head px-2 py-1 border-b border-line min-w-[56px]">
+                    <button
+                      onClick={onAddDate}
+                      className="w-8 h-8 rounded-full bg-cellhover hover:bg-cellsoft text-accentDk text-base font-semibold transition shadow-soft hover:shadow-cellHv mx-auto flex items-center justify-center"
+                      title="날짜 추가"
+                    >＋</button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((stu, ri) => (
+                  <tr key={stu.id} className={`sheet-row ${ri % 2 === 1 ? 'bg-surface2' : ''}`}>
+                    <th className={`sticky left-0 z-10 ${ri % 2 === 1 ? 'bg-surface2' : 'bg-surface'} name-col w-[120px] min-w-[120px] px-3 text-left border-b border-lineSoft`}>
+                      <span className="text-sm font-semibold text-ink leading-tight flex items-center gap-1.5">
+                        <span className="text-[10px] text-mutedLt font-mono w-4 text-right">{ri + 1}</span>
+                        {stu.name}
+                      </span>
+                    </th>
+                    {dates.map(d => (
+                      <td key={d} className="p-0 border-0 min-w-[88px] h-full">
+                        <Cell
+                          icon={icon}
+                          count={readCount(topic, d, stu.id)}
+                          onInc={() => onInc(d, stu.id)}
+                          onDec={() => onDec(d, stu.id)}
+                          studentName={stu.name}
+                          dateLabel={fmtDateLine(d)}
+                        />
+                      </td>
+                    ))}
+                    <td className={`border-b border-lineSoft ${ri % 2 === 1 ? 'bg-surface2' : 'bg-surface'}`} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="px-4 py-1.5 text-[11px] text-muted border-t border-lineSoft bg-bg/40 flex items-center justify-between">
+          <span>학생 <b className="text-ink">{students.length}</b>명 · 날짜 <b className="text-ink">{dates.length}</b>일 · 누적 <b className="text-accentDk">{colSums.reduce((a,b)=>a+b,0)}</b>회</span>
+          <span className="hidden sm:inline">셀 클릭 +1 · 우클릭/길게 눌러 -1</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+//  TopicSwitcher
+// =====================================================================
+function TopicSwitcher({ topics, activeTopicId, onPick, onNew, onEdit, onAskDelete, onClose }) {
+  return (
+    <Modal title="주제 전환" subtitle="주제마다 학생·날짜·카운트가 따로 관리돼요." onClose={onClose} footer={
+      <button className="btn-primary px-4 py-2.5 rounded-soft text-sm font-semibold" onClick={onNew}>＋ 새 주제 만들기</button>
+    }>
+      <div className="space-y-1.5 max-h-[50vh] overflow-y-auto -mx-2 px-2">
+        {topics.map(t => {
+          const active = t.id === activeTopicId;
+          return (
+            <div
+              key={t.id}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-soft cursor-pointer transition border ${active ? 'bg-cellhover border-accentLt/40' : 'border-transparent hover:bg-cellhover/60'}`}
+              onClick={() => onPick(t.id)}
+            >
+              <div className="w-11 h-11 rounded-soft flex items-center justify-center text-2xl shrink-0" style={{ background: active ? 'linear-gradient(135deg, #FF8A75, #FFB59E)' : '#FFF1E6', color: active ? '#fff' : '#2D2A26', boxShadow: active ? '0 4px 10px -3px rgba(229,113,94,.4)' : 'none' }}>
+                {t.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold text-ink truncate flex items-center gap-2">
+                  {t.name}
+                  {active && <span className="text-[10px] px-1.5 py-0.5 rounded-chip bg-accent text-white font-semibold">사용 중</span>}
+                </div>
+                <div className="text-xs text-muted mt-0.5">학생 {t.students.length}명 · 날짜 {t.dates.length}일</div>
+              </div>
+              <button className="px-2.5 py-1.5 rounded-soft text-xs font-medium btn-ghost" onClick={(e) => { e.stopPropagation(); onEdit(t); }}>수정</button>
+              <button
+                className="px-2.5 py-1.5 rounded-soft text-xs font-medium btn-danger"
+                onClick={(e) => { e.stopPropagation(); onAskDelete(t); }}
+                disabled={topics.length === 1}
+                title={topics.length === 1 ? '마지막 주제는 삭제할 수 없어요' : ''}
+              >삭제</button>
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
+// =====================================================================
+//  TopicEditor
+// =====================================================================
+function TopicEditor({ initial, onSave, onClose, copyStudentsFrom }) {
+  const [name, setName] = useState(initial?.name || '');
+  const [icon, setIcon] = useState(initial?.icon || '●');
+  const [copyStudents, setCopyStudents] = useState(!initial && !!copyStudentsFrom);
+
+  const valid = name.trim().length > 0;
+  return (
+    <Modal title={initial ? '주제 수정' : '새 주제 만들기'} onClose={onClose} footer={
+      <>
+        <button className="px-4 py-2.5 rounded-soft text-sm font-medium btn-ghost" onClick={onClose}>취소</button>
+        <button className="btn-primary px-4 py-2.5 rounded-soft text-sm font-semibold" disabled={!valid} onClick={() => onSave({ name: name.trim(), icon, copyStudents })}>
+          {initial ? '저장' : '만들기'}
+        </button>
+      </>
+    }>
+      <div className="space-y-5">
+        <div>
+          <label className="text-xs font-semibold text-muted mb-2 block uppercase tracking-wider">주제 이름</label>
+          <input
+            className="input w-full px-4 py-3 rounded-soft text-ink placeholder-mutedLt"
+            placeholder="예: 발표 횟수, 칭찬 횟수"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-muted mb-2 block uppercase tracking-wider">아이콘</label>
+          <div className="grid grid-cols-6 gap-2">
+            {ICONS.map(i => {
+              const active = icon === i;
+              return (
+                <button
+                  key={i}
+                  onClick={() => setIcon(i)}
+                  className="h-12 rounded-soft text-xl transition active:scale-95"
+                  style={active
+                    ? { background: 'linear-gradient(135deg, #FF8A75, #FFB59E)', color: '#fff', boxShadow: '0 4px 10px -3px rgba(229,113,94,.45)', transform: 'translateY(-1px)' }
+                    : { background: '#FFFFFF', border: '1px solid #F0E4D3' }}
+                >{i}</button>
+              );
+            })}
+          </div>
+        </div>
+        {!initial && copyStudentsFrom && (
+          <label className="flex items-center gap-3 text-sm text-ink cursor-pointer p-3 rounded-soft bg-cellhover/50 hover:bg-cellhover transition">
+            <input
+              type="checkbox"
+              checked={copyStudents}
+              onChange={(e) => setCopyStudents(e.target.checked)}
+              className="w-4 h-4 accent-accent"
+            />
+            <span>현재 주제의 학생 명단 <b>{copyStudentsFrom.students.length}명</b>을 복사해서 시작</span>
+          </label>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+// =====================================================================
+//  StudentManager
+// =====================================================================
+function StudentManager({ topic, onChange, onClose }) {
+  const [bulkText, setBulkText] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editingName, setEditingName] = useState('');
+
+  const startEdit = (s) => { setEditingId(s.id); setEditingName(s.name); };
+  const saveEdit = () => {
+    if (!editingName.trim()) return setEditingId(null);
+    onChange({
+      ...topic,
+      students: topic.students.map(s => s.id === editingId ? { ...s, name: editingName.trim() } : s),
+    });
+    setEditingId(null);
+  };
+  const remove = (id) => {
+    onChange({
+      ...topic,
+      students: topic.students.filter(s => s.id !== id),
+      counts: Object.fromEntries(Object.entries(topic.counts).map(([d, m]) => {
+        const { [id]: _, ...rest } = m; return [d, rest];
+      })),
+    });
+  };
+  const addBulk = () => {
+    const names = bulkText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!names.length) return;
+    onChange({
+      ...topic,
+      students: [...topic.students, ...names.map(n => ({ id: uid(), name: n }))],
+    });
+    setBulkText('');
+  };
+  const move = (idx, dir) => {
+    const ni = idx + dir;
+    if (ni < 0 || ni >= topic.students.length) return;
+    const arr = [...topic.students];
+    [arr[idx], arr[ni]] = [arr[ni], arr[idx]];
+    onChange({ ...topic, students: arr });
+  };
+
+  return (
+    <Modal title="학생 관리" subtitle={topic.name} onClose={onClose} wide footer={
+      <button className="btn-primary px-4 py-2.5 rounded-soft text-sm font-semibold" onClick={onClose}>완료</button>
+    }>
+      <div className="grid md:grid-cols-2 gap-6">
+        <div>
+          <div className="flex items-baseline justify-between mb-3">
+            <div className="text-xs font-semibold text-muted uppercase tracking-wider">현재 명단</div>
+            <div className="text-xs text-ink font-semibold">{topic.students.length}명</div>
+          </div>
+          <div className="max-h-[50vh] overflow-y-auto pr-1 space-y-0.5 -mx-1 px-1">
+            {topic.students.length === 0 && (
+              <p className="text-sm text-muted px-2 py-6 text-center bg-cellhover/40 rounded-soft">아직 등록된 학생이 없어요.</p>
+            )}
+            {topic.students.map((s, idx) => (
+              <div key={s.id} className="flex items-center gap-1 group rounded-soft hover:bg-cellhover/60 py-0.5 px-1 transition">
+                <span className="text-[11px] text-mutedLt w-6 text-right font-mono">{idx + 1}</span>
+                {editingId === s.id ? (
+                  <input
+                    className="input flex-1 px-3 py-1.5 rounded-soft text-sm"
+                    value={editingName}
+                    onChange={(e) => setEditingName(e.target.value)}
+                    onBlur={saveEdit}
+                    onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditingId(null); }}
+                    autoFocus
+                  />
+                ) : (
+                  <button className="flex-1 text-left px-2 py-1.5 rounded-soft text-sm font-medium text-ink" onClick={() => startEdit(s)}>{s.name}</button>
+                )}
+                <button className="text-mutedLt hover:text-ink w-6 h-6 rounded-soft hover:bg-white text-[10px]" onClick={() => move(idx, -1)} title="위로">▲</button>
+                <button className="text-mutedLt hover:text-ink w-6 h-6 rounded-soft hover:bg-white text-[10px]" onClick={() => move(idx, 1)} title="아래로">▼</button>
+                <button className="text-red-500 hover:bg-red-50 px-2 py-1 rounded-soft text-xs font-medium" onClick={() => remove(s.id)}>삭제</button>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-semibold text-muted mb-3 uppercase tracking-wider">한 번에 추가</div>
+          <textarea
+            className="input w-full h-44 font-mono text-sm px-3 py-2.5 rounded-soft leading-relaxed"
+            placeholder={'고은세\n공서윤\n김다현\n…'}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+          />
+          <button className="btn-primary w-full mt-2.5 px-4 py-2.5 rounded-soft text-sm font-semibold" onClick={addBulk}>
+            추가하기
+          </button>
+          <div className="text-xs text-muted mt-4 leading-relaxed space-y-1 bg-cellhover/40 p-3 rounded-soft">
+            <div>· 줄바꿈으로 여러 명을 한 번에 입력</div>
+            <div>· 이름을 클릭하면 수정</div>
+            <div>· ▲▼로 순서 변경 (가나다 자동정렬 안 함)</div>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// =====================================================================
+//  DateAddModal
+// =====================================================================
+function DateAddModal({ existingDates, onAdd, onClose }) {
+  const [value, setValue] = useState(todayISO());
+  const isDup = existingDates.includes(value);
+
+  return (
+    <Modal title="날짜 추가" onClose={onClose} footer={
+      <>
+        <button className="px-4 py-2.5 rounded-soft text-sm font-medium btn-ghost" onClick={onClose}>취소</button>
+        <button className="btn-primary px-4 py-2.5 rounded-soft text-sm font-semibold" disabled={isDup || !value} onClick={() => onAdd(value)}>추가</button>
+      </>
+    }>
+      <input
+        type="date"
+        className="input w-full px-4 py-3 rounded-soft text-ink"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      {isDup && <p className="text-xs text-red-500 mt-2 font-medium">이미 있는 날짜예요.</p>}
+      <div className="mt-3 flex gap-1.5 flex-wrap">
+        {[0, -1, -2, -3].map(off => {
+          const d = new Date(); d.setDate(d.getDate() + off);
+          const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+          const label = off === 0 ? '오늘' : off === -1 ? '어제' : `${-off}일 전`;
+          return (
+            <button
+              key={off}
+              onClick={() => setValue(iso)}
+              className={`px-3 py-1.5 rounded-chip text-xs font-medium transition ${value === iso ? 'bg-accent text-white' : 'bg-cellhover text-inkSoft hover:bg-cellsoft'}`}
+            >{label}</button>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
+// =====================================================================
+//  ImportExport
+// =====================================================================
+function ImportExportModal({ state, onImport, onClose }) {
+  const fileRef = useRef(null);
+  const [pendingImport, setPendingImport] = useState(null);
+
+  const doExport = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `count-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const onPickFile = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.topics)) throw new Error('잘못된 형식');
+        setPendingImport(parsed);
+      } catch (err) {
+        alert('파일 형식이 올바르지 않아요: ' + err.message);
+      }
+    };
+    reader.readAsText(f);
+  };
+
+  return (
+    <>
+      <Modal title="백업 / 복원" subtitle="JSON 파일로 안전하게 보관하세요." onClose={onClose}>
+        <div className="space-y-4">
+          <button className="btn-primary w-full px-4 py-3 rounded-soft text-sm font-semibold flex items-center justify-center gap-2" onClick={doExport}>
+            <span className="text-lg">⤓</span> 현재 데이터 JSON으로 저장
+          </button>
+          <div className="border-t border-lineSoft pt-4">
+            <button className="btn-soft w-full px-4 py-3 rounded-soft text-sm font-semibold flex items-center justify-center gap-2" onClick={() => fileRef.current?.click()}>
+              <span className="text-lg">⤴</span> JSON 파일에서 불러오기
+            </button>
+            <input type="file" accept="application/json" ref={fileRef} onChange={onPickFile} className="hidden" />
+            <p className="text-xs text-red-500 mt-2 font-medium flex items-center gap-1">⚠ 현재 데이터를 덮어씁니다.</p>
+          </div>
+        </div>
+      </Modal>
+      {pendingImport && (
+        <ConfirmModal
+          title="불러오기 확인"
+          message={`현재 ${state.topics.length}개 주제를 모두 덮어쓰고 파일의 ${pendingImport.topics.length}개 주제로 교체합니다.\n계속할까요?`}
+          confirmText="덮어쓰기"
+          onConfirm={() => { onImport(pendingImport); setPendingImport(null); onClose(); }}
+          onCancel={() => setPendingImport(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// =====================================================================
+//  App
+// =====================================================================
+function App() {
+  const [state, setState] = useState(loadState);
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState(null);
+  const saveTimer = useRef(null);
+
+  useEffect(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }, 200);
+    return () => clearTimeout(saveTimer.current);
+  }, [state]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 1800);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const activeTopic = useMemo(
+    () => state.topics.find(t => t.id === state.activeTopicId) || state.topics[0] || null,
+    [state]
+  );
+
+  const updateActiveTopic = (updater) => {
+    setState(s => ({ ...s, topics: s.topics.map(t => t.id === activeTopic.id ? updater(t) : t) }));
+  };
+
+  const inc = (date, studentId) => {
+    updateActiveTopic(t => {
+      const day = { ...(t.counts[date] || {}) };
+      day[studentId] = (day[studentId] || 0) + 1;
+      return { ...t, counts: { ...t.counts, [date]: day } };
+    });
+  };
+  const dec = (date, studentId) => {
+    updateActiveTopic(t => {
+      const cur = (t.counts[date] && t.counts[date][studentId]) || 0;
+      if (cur <= 0) return t;
+      const day = { ...(t.counts[date] || {}) };
+      if (cur - 1 <= 0) delete day[studentId];
+      else day[studentId] = cur - 1;
+      return { ...t, counts: { ...t.counts, [date]: day } };
+    });
+  };
+
+  const createTopic = ({ name, icon, copyStudents }) => {
+    const id = uid();
+    const students = copyStudents && activeTopic
+      ? activeTopic.students.map(s => ({ id: uid(), name: s.name }))
+      : [];
+    setState(s => ({
+      ...s,
+      activeTopicId: id,
+      topics: [...s.topics, { id, name, icon, students, dates: [todayISO()], counts: {}, createdAt: new Date().toISOString() }],
+    }));
+    setModal(null);
+  };
+  const saveTopicEdit = (topicId, { name, icon }) => {
+    setState(s => ({ ...s, topics: s.topics.map(t => t.id === topicId ? { ...t, name, icon } : t) }));
+    setModal(null);
+  };
+  const deleteTopic = (topicId) => {
+    setState(s => {
+      const topics = s.topics.filter(t => t.id !== topicId);
+      return { ...s, topics, activeTopicId: s.activeTopicId === topicId ? (topics[0]?.id || null) : s.activeTopicId };
+    });
+    setModal(null);
+  };
+
+  const addDate = (date) => {
+    updateActiveTopic(t => ({ ...t, dates: [...t.dates, date].sort() }));
+    setModal(null);
+  };
+  const removeDate = (date) => {
+    updateActiveTopic(t => {
+      const { [date]: _, ...restCounts } = t.counts;
+      return { ...t, dates: t.dates.filter(d => d !== date), counts: restCounts };
+    });
+    setModal(null);
+  };
+
+  const showDateSum = (date) => {
+    if (!activeTopic) return;
+    const sum = Object.values(activeTopic.counts[date] || {}).reduce((a, b) => a + b, 0);
+    const peopleCount = Object.keys(activeTopic.counts[date] || {}).length;
+    setToast(`${fmtDateLine(date)} · 합계 ${sum}회 (${peopleCount}명)`);
+  };
+
+  const M = modal?.type;
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 상단 툴바 */}
+      <header className="glass-header sticky top-0 z-30">
+        <div className="px-4 md:px-6 py-2 flex items-center gap-3 max-w-screen-2xl mx-auto">
+          <button
+            className="flex items-center gap-3 px-2 py-1.5 rounded-soft transition hover:bg-cellhover/60 group"
+            onClick={() => setModal({ type: 'switcher' })}
+            title="주제 전환"
+          >
+            <div className="w-11 h-11 rounded-soft icon-chip flex items-center justify-center text-2xl shrink-0">
+              {activeTopic?.icon || '●'}
+            </div>
+            <div className="text-left">
+              <div className="text-[10px] text-muted leading-none uppercase tracking-wider font-semibold flex items-center gap-1">
+                주제 <span className="text-mutedLt group-hover:text-accent transition">▾</span>
+              </div>
+              <div className="text-base md:text-lg font-bold text-ink leading-tight mt-0.5 tracking-tight">
+                {activeTopic?.name || '주제 없음'}
+              </div>
+            </div>
+          </button>
+          <div className="flex-1" />
+          <button
+            className="px-3 py-2 rounded-soft text-sm font-medium btn-ghost flex items-center gap-1.5"
+            onClick={() => setModal({ type: 'students' })}
+            disabled={!activeTopic}
+          >
+            <span>👥</span><span className="hidden sm:inline">학생</span>
+          </button>
+          <button
+            className="px-3 py-2 rounded-soft text-sm font-medium btn-ghost flex items-center gap-1.5"
+            onClick={() => setModal({ type: 'io' })}
+          >
+            <span>⤴</span><span className="hidden sm:inline">백업</span>
+          </button>
+        </div>
+      </header>
+
+      {/* 본문 */}
+      {activeTopic ? (
+        <Sheet
+          topic={activeTopic}
+          onInc={inc}
+          onDec={dec}
+          onAddDate={() => setModal({ type: 'addDate' })}
+          onShowDateSum={showDateSum}
+          onAskRemoveDate={(d) => setModal({ type: 'confirmRemoveDate', payload: d })}
+          onOpenStudents={() => setModal({ type: 'students' })}
+        />
+      ) : (
+        <div className="flex-1 flex items-center justify-center px-6">
+          <div className="text-center max-w-sm bg-surface/80 rounded-card p-10 shadow-card">
+            <div className="text-6xl mb-4">📋</div>
+            <p className="text-ink font-bold text-lg mb-1.5">첫 주제를 만들어보세요</p>
+            <p className="text-muted text-sm mb-5 leading-relaxed">예: "발표 횟수", "칭찬 횟수", "잘못해서 나온 횟수"</p>
+            <button className="btn-primary px-5 py-2.5 rounded-soft text-sm font-semibold" onClick={() => setModal({ type: 'editTopic', payload: null })}>＋ 주제 만들기</button>
+          </div>
+        </div>
+      )}
+
+      {/* 푸터 */}
+      <footer className="text-center text-[11px] text-muted py-2.5">
+        © 2026 <span className="font-semibold text-inkSoft">무궁무진클래스 · 용쌤</span>
+        <span className="mx-2 text-mutedLt">·</span>
+        <a href="https://mumuclass.kr" target="_blank" rel="noreferrer" className="hover:text-accent transition underline-offset-4 hover:underline">mumuclass.kr</a>
+      </footer>
+
+      {/* 모달들 */}
+      {M === 'switcher' && (
+        <TopicSwitcher
+          topics={state.topics}
+          activeTopicId={state.activeTopicId}
+          onPick={(id) => { setState(s => ({ ...s, activeTopicId: id })); setModal(null); }}
+          onNew={() => setModal({ type: 'editTopic', payload: null })}
+          onEdit={(t) => setModal({ type: 'editTopic', payload: t })}
+          onAskDelete={(t) => setModal({ type: 'confirmDeleteTopic', payload: t })}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {M === 'editTopic' && (
+        <TopicEditor
+          initial={modal.payload}
+          copyStudentsFrom={!modal.payload ? activeTopic : null}
+          onSave={(v) => { if (modal.payload) saveTopicEdit(modal.payload.id, v); else createTopic(v); }}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {M === 'confirmDeleteTopic' && (
+        <ConfirmModal
+          title="주제 삭제"
+          message={`"${modal.payload.name}" 주제를 삭제하면 학생 명단·날짜·카운트가 모두 사라져요.\n정말 삭제할까요?`}
+          onConfirm={() => deleteTopic(modal.payload.id)}
+          onCancel={() => setModal(null)}
+        />
+      )}
+      {M === 'students' && activeTopic && (
+        <StudentManager
+          topic={activeTopic}
+          onChange={(next) => setState(s => ({ ...s, topics: s.topics.map(t => t.id === activeTopic.id ? next : t) }))}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {M === 'addDate' && activeTopic && (
+        <DateAddModal existingDates={activeTopic.dates} onAdd={addDate} onClose={() => setModal(null)} />
+      )}
+      {M === 'confirmRemoveDate' && (
+        <ConfirmModal
+          title="날짜 컬럼 삭제"
+          message={`${fmtDateLine(modal.payload)} 컬럼과 그 날의 모든 카운트를 삭제할까요?`}
+          onConfirm={() => removeDate(modal.payload)}
+          onCancel={() => setModal(null)}
+        />
+      )}
+      {M === 'io' && (
+        <ImportExportModal state={state} onImport={(next) => setState(next)} onClose={() => setModal(null)} />
+      )}
+
+      {toast && <Toast message={toast} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
