@@ -259,7 +259,15 @@ const SEED_STUDENTS = [
 
 const ICONS = ['●','⭐','❤️','✓','🔥','👍','🌟','🍀','🎯','😊','🍎','🐻'];
 
-const makeSeedState = () => {
+// 첫 진입 = 빈 상태 (온보딩으로 유도)
+const makeEmptyState = () => ({
+  version: 1,
+  activeTopicId: null,
+  topics: [],
+});
+
+// "예시로 둘러보기" 용 데모 시드 (학생 21명 + 주제 1개)
+const makeDemoState = () => {
   const topicId = uid();
   return {
     version: 1,
@@ -279,12 +287,12 @@ const makeSeedState = () => {
 const loadState = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return makeSeedState();
+    if (!raw) return makeEmptyState();
     const parsed = JSON.parse(raw);
-    if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.topics)) return makeSeedState();
+    if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.topics)) return makeEmptyState();
     return parsed;
   } catch {
-    return makeSeedState();
+    return makeEmptyState();
   }
 };
 
@@ -824,9 +832,10 @@ function DateAddModal({ existingDates, onAdd, onClose }) {
 // =====================================================================
 //  ImportExport
 // =====================================================================
-function ImportExportModal({ state, onImport, onClose }) {
+function ImportExportModal({ state, onImport, onReset, onClose }) {
   const fileRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null);
+  const [pendingReset, setPendingReset] = useState(false);
 
   const doExport = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -868,6 +877,13 @@ function ImportExportModal({ state, onImport, onClose }) {
             <input type="file" accept="application/json" ref={fileRef} onChange={onPickFile} className="hidden" />
             <p className="text-xs text-red-500 mt-2 font-medium flex items-center gap-1">⚠ 현재 데이터를 덮어씁니다.</p>
           </div>
+          <div className="border-t border-lineSoft pt-4">
+            <button
+              className="w-full px-4 py-2.5 rounded-soft text-sm font-medium text-red-600 hover:bg-red-50 transition"
+              onClick={() => setPendingReset(true)}
+            >↺ 전체 초기화 (처음 설정 화면으로)</button>
+            <p className="text-xs text-muted mt-2">모든 주제·학생·기록을 지우고 첫 화면부터 다시 시작합니다.</p>
+          </div>
         </div>
       </Modal>
       {pendingImport && (
@@ -879,7 +895,193 @@ function ImportExportModal({ state, onImport, onClose }) {
           onCancel={() => setPendingImport(null)}
         />
       )}
+      {pendingReset && (
+        <ConfirmModal
+          title="전체 초기화"
+          message={`현재 ${state.topics.length}개 주제와 모든 학생·기록이 영구 삭제됩니다.\n되돌릴 수 없어요. 정말 초기화할까요?`}
+          confirmText="초기화"
+          onConfirm={() => { onReset(); setPendingReset(false); onClose(); }}
+          onCancel={() => setPendingReset(false)}
+        />
+      )}
     </>
+  );
+}
+
+// =====================================================================
+//  OnboardingFlow (첫 사용자 설정 화면)
+// =====================================================================
+const TOPIC_EXAMPLES = ['잘못해서 나온 횟수', '발표 횟수', '칭찬 횟수', '숙제 안 한 횟수', '독서 횟수'];
+
+function OnboardingFlow({ onComplete, onDemo }) {
+  const [step, setStep] = useState(1);          // 1: 주제, 2: 학생
+  const [name, setName] = useState('');
+  const [icon, setIcon] = useState('●');
+  const [bulkText, setBulkText] = useState('');
+
+  const students = useMemo(
+    () => bulkText.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    [bulkText]
+  );
+  const canNext = name.trim().length > 0;
+  const canFinish = students.length > 0;
+
+  const finish = () => {
+    if (!canFinish) return;
+    onComplete({ name: name.trim(), icon, students });
+  };
+
+  return (
+    <div className="h-full overflow-auto relative">
+      {/* 떠다니는 장식 아이콘 */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden>
+        <span className="absolute text-5xl opacity-[.08] top-[12%] left-[8%] rotate-[-12deg]">●</span>
+        <span className="absolute text-6xl opacity-[.07] top-[22%] right-[10%] rotate-[10deg]">⭐</span>
+        <span className="absolute text-5xl opacity-[.07] bottom-[18%] left-[14%] rotate-[8deg]">❤️</span>
+        <span className="absolute text-6xl opacity-[.06] bottom-[12%] right-[14%] rotate-[-8deg]">👍</span>
+        <span className="absolute text-4xl opacity-[.07] top-[46%] left-[44%] rotate-[6deg]">🔥</span>
+      </div>
+
+      <div className="relative min-h-full flex flex-col items-center justify-center px-4 py-8">
+        <div className="w-full max-w-lg">
+          {/* 브랜드 히어로 */}
+          <div className="text-center mb-7">
+            <div className="w-16 h-16 rounded-card icon-chip inline-flex items-center justify-center text-3xl mb-3">●</div>
+            <h1 className="text-3xl font-extrabold text-ink tracking-tight">몇번</h1>
+            <p className="text-sm text-muted mt-1.5">클릭 한 번이면 동그라미가 늘어나는 교실용 카운터</p>
+          </div>
+
+          {/* 스텝 인디케이터 */}
+          <div className="flex items-center justify-center gap-2 mb-5">
+            {[1, 2].map(n => (
+              <React.Fragment key={n}>
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-chip text-xs font-semibold transition ${step === n ? 'bg-accent text-white shadow-soft' : step > n ? 'bg-accent2Lt text-accent2' : 'bg-cellhover text-muted'}`}>
+                  <span className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[11px] ${step === n ? 'bg-white/25' : step > n ? 'bg-accent2/30' : 'bg-white/60'}`}>
+                    {step > n ? '✓' : n}
+                  </span>
+                  {n === 1 ? '주제 정하기' : '학생 등록'}
+                </div>
+                {n === 1 && <div className="w-6 h-px bg-line" />}
+              </React.Fragment>
+            ))}
+          </div>
+
+          {/* 카드 */}
+          <div className="bg-surface rounded-card p-6 shadow-card border border-line/70">
+            {step === 1 && (
+              <div className="space-y-5 fade-in">
+                <div>
+                  <label className="text-xs font-semibold text-muted mb-2 block uppercase tracking-wider">어떤 걸 셀까요?</label>
+                  <input
+                    className="input w-full px-4 py-3 rounded-soft text-ink placeholder-mutedLt text-base"
+                    placeholder="예: 발표 횟수, 칭찬 횟수"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && canNext) setStep(2); }}
+                    autoFocus
+                  />
+                  <div className="flex flex-wrap gap-1.5 mt-2.5">
+                    {TOPIC_EXAMPLES.map(ex => (
+                      <button
+                        key={ex}
+                        onClick={() => setName(ex)}
+                        className={`px-3 py-1.5 rounded-chip text-xs font-medium transition ${name === ex ? 'bg-accent text-white' : 'bg-cellhover text-inkSoft hover:bg-cellsoft'}`}
+                      >{ex}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted mb-2 block uppercase tracking-wider">아이콘</label>
+                  <div className="grid grid-cols-6 gap-2">
+                    {ICONS.map(i => {
+                      const active = icon === i;
+                      return (
+                        <button
+                          key={i}
+                          onClick={() => setIcon(i)}
+                          className="h-12 rounded-soft text-xl transition active:scale-95"
+                          style={active
+                            ? { background: 'linear-gradient(135deg, #FF8A75, #FFB59E)', color: '#fff', boxShadow: '0 4px 10px -3px rgba(229,113,94,.45)', transform: 'translateY(-1px)' }
+                            : { background: '#FFFFFF', border: '1px solid #F0E4D3' }}
+                        >{i}</button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <button
+                  className="btn-primary w-full px-4 py-3 rounded-soft text-sm font-semibold disabled:opacity-40"
+                  disabled={!canNext}
+                  onClick={() => setStep(2)}
+                >다음 →</button>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="space-y-4 fade-in">
+                {/* 선택한 주제 요약 */}
+                <button
+                  onClick={() => setStep(1)}
+                  className="w-full flex items-center gap-3 p-3 rounded-soft bg-cellhover/60 hover:bg-cellhover transition text-left"
+                >
+                  <div className="w-10 h-10 rounded-soft icon-chip flex items-center justify-center text-xl shrink-0">{icon}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[10px] text-muted uppercase tracking-wider font-semibold">주제</div>
+                    <div className="text-sm font-bold text-ink truncate">{name}</div>
+                  </div>
+                  <span className="text-xs text-accent font-medium">수정</span>
+                </button>
+
+                <div>
+                  <div className="flex items-baseline justify-between mb-2">
+                    <label className="text-xs font-semibold text-muted uppercase tracking-wider">학생 명단</label>
+                    <span className={`text-xs font-semibold ${canFinish ? 'text-accent2' : 'text-mutedLt'}`}>
+                      {students.length}명 인식됨
+                    </span>
+                  </div>
+                  <textarea
+                    className="input w-full h-40 font-mono text-sm px-3 py-2.5 rounded-soft leading-relaxed"
+                    placeholder={'한 줄에 한 명씩 붙여넣으세요\n\n고은세\n공서윤\n김다현\n…'}
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                    autoFocus
+                  />
+                  {students.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2 max-h-20 overflow-y-auto">
+                      {students.slice(0, 30).map((s, i) => (
+                        <span key={i} className="px-2 py-0.5 rounded-chip bg-accent2Lt/60 text-[11px] text-ink font-medium">{s}</span>
+                      ))}
+                      {students.length > 30 && <span className="px-2 py-0.5 text-[11px] text-muted">+{students.length - 30}명</span>}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <button className="px-4 py-3 rounded-soft text-sm font-medium btn-ghost" onClick={() => setStep(1)}>← 이전</button>
+                  <button
+                    className="btn-primary flex-1 px-4 py-3 rounded-soft text-sm font-semibold disabled:opacity-40"
+                    disabled={!canFinish}
+                    onClick={finish}
+                  >시작하기 🎉</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 데모로 둘러보기 */}
+          <div className="text-center mt-5">
+            <button onClick={onDemo} className="text-xs text-muted hover:text-accent transition underline underline-offset-4 decoration-line">
+              그냥 예시 데이터로 둘러볼게요 (학생 21명)
+            </button>
+          </div>
+        </div>
+
+        <footer className="text-center text-[11px] text-muted mt-8">
+          © 2026 <span className="font-semibold text-inkSoft">무궁무진클래스 · 용쌤</span>
+          <span className="mx-2 text-mutedLt">·</span>
+          <a href="https://mumuclass.kr" target="_blank" rel="noreferrer" className="hover:text-accent transition underline-offset-4 hover:underline">mumuclass.kr</a>
+        </footer>
+      </div>
+    </div>
   );
 }
 
@@ -975,6 +1177,32 @@ function App() {
     const peopleCount = Object.keys(activeTopic.counts[date] || {}).length;
     setToast(`${fmtDateLine(date)} · 합계 ${sum}회 (${peopleCount}명)`);
   };
+
+  // 온보딩에서 받은 주제+학생으로 첫 표 생성
+  const startWithSetup = ({ name, icon, students }) => {
+    const id = uid();
+    setState(s => ({
+      ...s,
+      activeTopicId: id,
+      topics: [{
+        id, name, icon,
+        students: students.map(n => ({ id: uid(), name: n })),
+        dates: [todayISO()],
+        counts: {},
+        createdAt: new Date().toISOString(),
+      }],
+    }));
+  };
+
+  // 첫 사용자(주제 0개) → 온보딩 화면
+  if (state.topics.length === 0) {
+    return (
+      <OnboardingFlow
+        onComplete={startWithSetup}
+        onDemo={() => setState(makeDemoState())}
+      />
+    );
+  }
 
   const M = modal?.type;
 
@@ -1093,7 +1321,12 @@ function App() {
         />
       )}
       {M === 'io' && (
-        <ImportExportModal state={state} onImport={(next) => setState(next)} onClose={() => setModal(null)} />
+        <ImportExportModal
+          state={state}
+          onImport={(next) => setState(next)}
+          onReset={() => setState(makeEmptyState())}
+          onClose={() => setModal(null)}
+        />
       )}
 
       {toast && <Toast message={toast} />}
