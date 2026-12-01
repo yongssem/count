@@ -6,7 +6,7 @@
 <title>몇번 · 무궁무진클래스</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" />
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
-<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
   tailwind.config = {
     theme: {
@@ -46,9 +46,9 @@
     }
   };
 </script>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.29.7/babel.min.js"></script>
 <style>
   html, body, #root { height: 100%; }
   body {
@@ -913,6 +913,22 @@ function ImportExportModal({ state, onImport, onReset, onClose }) {
 // =====================================================================
 const TOPIC_EXAMPLES = ['잘못해서 나온 횟수', '발표 횟수', '칭찬 횟수', '숙제 안 한 횟수', '독서 횟수'];
 
+function UpdateHistory() {
+  const date = '2026-12-02';
+  return (
+    <details className="mx-auto w-fit max-w-full rounded-soft border border-line bg-surface2 px-3 text-left text-xs text-ink">
+      <summary className="cursor-pointer rounded-soft py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+        업데이트 내역 · <time dateTime={date}>{date}</time>
+      </summary>
+      <ul className="list-disc space-y-1 border-t border-line pb-2 pt-2 pl-4 leading-relaxed">
+        <li>첫 화면과 기록표에서 업데이트 날짜와 내역을 볼 수 있어요.</li>
+        <li>휴대폰에서 학생 관리와 백업 버튼을 화면 읽기 프로그램으로 찾기 쉬워졌어요.</li>
+        <li><time dateTime="2026-06-05">2026-06-05</time> · 주제와 학생을 차례로 등록하는 첫 시작 화면을 추가했어요.</li>
+      </ul>
+    </details>
+  );
+}
+
 function OnboardingFlow({ onComplete, onDemo }) {
   const [step, setStep] = useState(1);          // 1: 주제, 2: 학생
   const [name, setName] = useState('');
@@ -949,6 +965,7 @@ function OnboardingFlow({ onComplete, onDemo }) {
             <div className="w-16 h-16 rounded-card icon-chip inline-flex items-center justify-center text-3xl mb-3">●</div>
             <h1 className="text-3xl font-extrabold text-ink tracking-tight">몇번</h1>
             <p className="text-sm text-muted mt-1.5">클릭 한 번이면 동그라미가 늘어나는 교실용 카운터</p>
+            <div className="mt-3"><UpdateHistory /></div>
           </div>
 
           {/* 스텝 인디케이터 */}
@@ -1232,6 +1249,7 @@ function App() {
           <button
             className="px-3 py-2 rounded-soft text-sm font-medium btn-ghost flex items-center gap-1.5"
             onClick={() => setModal({ type: 'students' })}
+            aria-label="학생 관리"
             disabled={!activeTopic}
           >
             <span>👥</span><span className="hidden sm:inline">학생</span>
@@ -1239,6 +1257,7 @@ function App() {
           <button
             className="px-3 py-2 rounded-soft text-sm font-medium btn-ghost flex items-center gap-1.5"
             onClick={() => setModal({ type: 'io' })}
+            aria-label="백업"
           >
             <span>⤴</span><span className="hidden sm:inline">백업</span>
           </button>
@@ -1268,7 +1287,8 @@ function App() {
       )}
 
       {/* 푸터 */}
-      <footer className="text-center text-[11px] text-muted py-2.5">
+      <footer className="text-center text-[11px] text-muted py-2.5 px-4">
+        <div className="mb-2"><UpdateHistory /></div>
         © 2026 <span className="font-semibold text-inkSoft">무궁무진클래스 · 용쌤</span>
         <span className="mx-2 text-mutedLt">·</span>
         <a href="https://mumuclass.kr" target="_blank" rel="noreferrer" className="hover:text-accent transition underline-offset-4 hover:underline">mumuclass.kr</a>
